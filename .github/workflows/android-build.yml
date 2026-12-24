@@ -43,7 +43,28 @@ jobs:
       - name: Build optimized Release APK (R8 shrunk)
         run: |
           set -o pipefail
-          gradle assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle-build.log
+          gradle assembleRelease --no-daemon 2>&1 | tee gradle-build.log
+
+      - name: Emit failure summary annotations
+        if: failure()
+        run: |
+          if [ -f gradle-build.log ]; then
+            python3 - <<'PY'
+          import re
+          txt = open("gradle-build.log", "r", errors="replace").read()
+          lines = [l.rstrip() for l in txt.splitlines() if l.strip()]
+          hits = []
+          for i, l in enumerate(lines):
+              if any(k in l for k in ("FAILURE:", "* What went wrong:", "e: file://", "ERROR:", "Execution failed for task", "Exception:", "Could not ", "AAPT:", "Unresolved reference")):
+                  chunk = " | ".join(lines[i:min(i+4, len(lines))])
+                  hits.append(chunk)
+          if not hits:
+              hits = [" | ".join(lines[-25:])]
+          for idx, h in enumerate(hits[:8]):
+              safe = h.replace("%", "%25").replace("\r", " ").replace("\n", " ")[:750]
+              print(f"::error title=GradleErr{idx+1}::{safe}")
+          PY
+          fi
 
       - name: Upload build log on failure
         if: failure()
