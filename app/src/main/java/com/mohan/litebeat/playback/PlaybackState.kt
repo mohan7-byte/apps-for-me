@@ -17,7 +17,10 @@ data class PlaybackSnapshot(
     val isFavorite: Boolean = false,
     val sleepRemainingMs: Long = 0L,
     val sleepEndOfTrack: Boolean = false,
-    val statsVersion: Int = 0
+    val statsVersion: Int = 0,
+    val queueIndex: Int = -1,
+    val queueSize: Int = 0,
+    val queueVersion: Int = 0
 )
 
 /**
@@ -45,6 +48,19 @@ object PlaybackState {
 
     @Volatile
     var pendingShuffle: Boolean? = null
+
+    @Volatile
+    var pendingQueueSong: Song? = null
+
+    @Volatile
+    var activeQueue: List<Song> = emptyList()
+
+    @Volatile
+    private var queueVersionCounter: Int = 0
+
+    fun bumpQueueVersion(): Int = ++queueVersionCounter
+
+    fun currentQueueVersion(): Int = queueVersionCounter
 
     fun addListener(listener: Listener) {
         listeners.add(listener)

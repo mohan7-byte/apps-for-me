@@ -5,17 +5,22 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
 import androidx.core.view.WindowCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mohan.litebeat.LiteBeatApp
 import com.mohan.litebeat.R
 import com.mohan.litebeat.data.AppTheme
 import com.mohan.litebeat.data.Song
 import com.mohan.litebeat.data.SortOrder
+import com.mohan.litebeat.databinding.DialogQueueSheetBinding
 import com.mohan.litebeat.databinding.DialogSleepTimerBinding
 import com.mohan.litebeat.databinding.DialogTextInputBinding
 import com.mohan.litebeat.databinding.DialogThemePickerBinding
 import com.mohan.litebeat.playback.MusicService
+import com.mohan.litebeat.playback.PlaybackSnapshot
 import com.mohan.litebeat.playback.PlaybackState
+import com.mohan.litebeat.ui.adapters.QueueAdapter
 
 object Dialogs {
 
@@ -25,6 +30,74 @@ object Dialogs {
         val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         controller.isAppearanceLightStatusBars = theme.isLight
         controller.isAppearanceLightNavigationBars = theme.isLight
+    }
+
+    fun applyPlayerThemeAndSystemBars(activity: Activity) {
+        val theme = LiteBeatApp.instance.prefs.theme
+        activity.setTheme(theme.playerStyleRes)
+        val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        controller.isAppearanceLightStatusBars = theme.isLight
+        controller.isAppearanceLightNavigationBars = theme.isLight
+    }
+
+    fun showQueueSheet(activity: Activity) {
+        val b = DialogQueueSheetBinding.inflate(LayoutInflater.from(activity))
+        val dialog = BottomSheetDialog(activity)
+        dialog.setContentView(b.root)
+
+        val adapter = QueueAdapter(
+            context = activity,
+            onJumpClick = { idx ->
+                MusicService.jumpToQueueIndex(activity, idx)
+            },
+            onRemoveClick = { idx ->
+                MusicService.removeFromQueue(activity, idx)
+            }
+        )
+        b.recyclerQueue.layoutManager = LinearLayoutManager(activity)
+        b.recyclerQueue.adapter = adapter
+        b.recyclerQueue.itemAnimator = null
+
+        var lastVersion = -1
+        var lastIndex = -2
+
+        val listener = object : PlaybackState.Listener {
+            override fun onPlaybackChanged(snapshot: PlaybackSnapshot) {
+                val queue = PlaybackState.activeQueue
+                val curIdx = snapshot.queueIndex
+                if (queue.isEmpty()) {
+                    b.recyclerQueue.visibility = View.GONE
+                    b.tvEmptyQueue.visibility = View.VISIBLE
+                    b.tvQueueCount.text = "0 songs"
+                    b.btnClearUpcoming.visibility = View.GONE
+                    return
+                }
+                b.tvEmptyQueue.visibility = View.GONE
+                b.recyclerQueue.visibility = View.VISIBLE
+                val upcoming = (queue.size - curIdx - 1).coerceAtLeast(0)
+                b.tvQueueCount.text = "${queue.size} songs · $upcoming up next"
+                b.btnClearUpcoming.visibility = if (upcoming > 0) View.VISIBLE else View.GONE
+
+                if (lastVersion != snapshot.queueVersion || lastIndex != curIdx) {
+                    val shouldScroll = (lastVersion == -1)
+                    lastVersion = snapshot.queueVersion
+                    lastIndex = curIdx
+                    adapter.submit(queue, curIdx)
+                    if (shouldScroll && curIdx in queue.indices) {
+                        b.recyclerQueue.scrollToPosition((curIdx - 1).coerceAtLeast(0))
+                    }
+                }
+            }
+        }
+
+        b.btnClearUpcoming.setOnClickListener {
+            MusicService.clearUpcoming(activity)
+            Toast.makeText(activity, "Upcoming queue cleared", Toast.LENGTH_SHORT).show()
+        }
+
+        dialog.setOnDismissListener { PlaybackState.removeListener(listener) }
+        PlaybackState.addListener(listener)
+        dialog.show()
     }
 
     fun showThemePicker(activity: Activity, onThemeChanged: () -> Unit) {

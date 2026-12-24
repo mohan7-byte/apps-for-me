@@ -56,7 +56,7 @@ class MusicService : Service() {
     private var hasAudioFocus = false
     private var currentVolumeScale = 1f
 
-    private var queue: List<Song> = emptyList()
+    private var queue: MutableList<Song> = ArrayList()
     private var currentIndex: Int = -1
     private var currentSong: Song? = null
     private var shuffleEnabled = false
@@ -176,8 +176,9 @@ class MusicService : Service() {
             ACTION_PLAY_QUEUE -> {
                 val pending = PlaybackState.pendingQueue
                 if (pending.isNotEmpty()) {
-                    queue = pending
-                    currentIndex = PlaybackState.pendingStartIndex.coerceIn(0, pending.lastIndex)
+                    queue = pending.toMutableList()
+                    syncActiveQueue()
+                    currentIndex = PlaybackState.pendingStartIndex.coerceIn(0, queue.lastIndex)
                     PlaybackState.pendingShuffle?.let { sh ->
                         shuffleEnabled = sh
                         app.prefs.shuffleEnabled = sh
@@ -186,6 +187,34 @@ class MusicService : Service() {
                     ensureForegroundPlaceholder()
                     playSongAt(currentIndex, startPosMs = 0, autoPlay = true)
                 }
+            }
+            ACTION_PLAY_NEXT -> {
+                val song = PlaybackState.pendingQueueSong
+                PlaybackState.pendingQueueSong = null
+                if (song != null) {
+                    insertPlayNext(song)
+                }
+            }
+            ACTION_ADD_TO_QUEUE -> {
+                val song = PlaybackState.pendingQueueSong
+                PlaybackState.pendingQueueSong = null
+                if (song != null) {
+                    appendToQueue(song)
+                }
+            }
+            ACTION_JUMP_QUEUE -> {
+                val targetIdx = intent.getIntExtra(EXTRA_QUEUE_INDEX, -1)
+                if (targetIdx in queue.indices) {
+                    ensureForegroundPlaceholder()
+                    playSongAt(targetIdx, startPosMs = 0, autoPlay = true)
+                }
+            }
+            ACTION_REMOVE_QUEUE_INDEX -> {
+                val removeIdx = intent.getIntExtra(EXTRA_QUEUE_INDEX, -1)
+                removeFromQueueAt(removeIdx)
+            }
+            ACTION_CLEAR_UPCOMING -> {
+                clearUpcomingQueue()
             }
             ACTION_TOGGLE_PLAY -> {
                 ensureForegroundPlaceholder()
@@ -239,6 +268,18 @@ class MusicService : Service() {
                 saveCurrentPosition()
                 sleepTimer.cancel()
                 pausePlayback()
+                queue.clear()
+                currentIndex = -1
+                currentSong = null
+                syncActiveQueue()
+                PlaybackState.update(
+                    PlaybackSnapshot(
+                        shuffleEnabled = shuffleEnabled,
+                        repeatMode = repeatMode,
+                        statsVersion = PlaybackState.currentStatsVersion(),
+                        queueVersion = PlaybackState.currentQueueVersion()
+                    )
+                )
                 stopForegroundCompat(removeNotification = true)
                 stopSelf()
             }
@@ -312,9 +353,10 @@ class MusicService : Service() {
         val list = if (cached.isNotEmpty()) cached else return
         val idx = list.indexOfFirst { it.id == lastId }
         if (idx >= 0) {
-            queue = list
+            queue = list.toMutableList()
+            syncActiveQueue()
             currentIndex = idx
-            currentSong = list[idx]
+            currentSong = queue[idx]
             pendingSeekMs = app.prefs.lastPositionMs
             publishSnapshot(isPlaying = false, posMs = pendingSeekMs.toLong())
         }
@@ -429,7 +471,8 @@ class MusicService : Service() {
         if (song == null) {
             val cached = app.mediaRepo.getCachedSongs()
             if (cached.isNotEmpty()) {
-                queue = cached
+                queue = cached.toMutableList()
+                syncActiveQueue()
                 playSongAt(0, 0, autoPlay = true)
             }
             return
@@ -665,6 +708,86 @@ class MusicService : Service() {
         }
     }
 
+    private fun syncActiveQueue() {
+        PlaybackState.activeQueue = queue.toList()
+        PlaybackState.bumpQueueVersion()
+    }
+
+    private fun insertPlayNext(song: Song) {
+        if (queue.isEmpty() || currentSong == null) {
+            queue = mutableListOf(song)
+            syncActiveQueue()
+            ensureForegroundPlaceholder()
+            playSongAt(0, startPosMs = 0, autoPlay = true)
+            return
+        }
+        val existingIdx = queue.indexOfFirst { it.id == song.id }
+        if (existingIdx == currentIndex) return
+        if (existingIdx >= 0) {
+            queue.removeAt(existingIdx)
+            if (existingIdx < currentIndex) currentIndex--
+        }
+        val insertAt = (currentIndex + 1).coerceIn(0, queue.size)
+        queue.add(insertAt, song)
+        syncActiveQueue()
+        publishSnapshot()
+    }
+
+    private fun appendToQueue(song: Song) {
+        if (queue.isEmpty() || currentSong == null) {
+            queue = mutableListOf(song)
+            syncActiveQueue()
+            ensureForegroundPlaceholder()
+            playSongAt(0, startPosMs = 0, autoPlay = true)
+            return
+        }
+        queue.add(song)
+        syncActiveQueue()
+        publishSnapshot()
+    }
+
+    private fun removeFromQueueAt(index: Int) {
+        if (index !in queue.indices) return
+        if (index == currentIndex) {
+            if (queue.size == 1) {
+                queue.clear()
+                currentIndex = -1
+                currentSong = null
+                pausePlayback()
+                syncActiveQueue()
+                PlaybackState.update(
+                    PlaybackSnapshot(
+                        shuffleEnabled = shuffleEnabled,
+                        repeatMode = repeatMode,
+                        statsVersion = PlaybackState.currentStatsVersion(),
+                        queueVersion = PlaybackState.currentQueueVersion()
+                    )
+                )
+                stopForegroundCompat(removeNotification = true)
+                return
+            }
+            val wasPlaying = isCurrentlyPlaying()
+            queue.removeAt(index)
+            val nextIdx = index.coerceIn(0, queue.lastIndex)
+            syncActiveQueue()
+            playSongAt(nextIdx, startPosMs = 0, autoPlay = wasPlaying)
+            return
+        }
+        queue.removeAt(index)
+        if (index < currentIndex) currentIndex--
+        syncActiveQueue()
+        publishSnapshot()
+    }
+
+    private fun clearUpcomingQueue() {
+        if (queue.isEmpty() || currentIndex !in queue.indices) return
+        val keep = queue[currentIndex]
+        queue = mutableListOf(keep)
+        currentIndex = 0
+        syncActiveQueue()
+        publishSnapshot()
+    }
+
     private fun publishSnapshot(
         isPlaying: Boolean = isCurrentlyPlaying(),
         posMs: Long? = null
@@ -685,7 +808,10 @@ class MusicService : Service() {
                 isFavorite = fav,
                 sleepRemainingMs = sleepTimer.remainingMs,
                 sleepEndOfTrack = sleepTimer.isEndOfTrackMode,
-                statsVersion = PlaybackState.currentStatsVersion()
+                statsVersion = PlaybackState.currentStatsVersion(),
+                queueIndex = currentIndex,
+                queueSize = queue.size,
+                queueVersion = PlaybackState.currentQueueVersion()
             )
         )
     }
@@ -806,6 +932,11 @@ class MusicService : Service() {
         private const val NOTIFICATION_ID = 1001
 
         const val ACTION_PLAY_QUEUE = "com.mohan.litebeat.PLAY_QUEUE"
+        const val ACTION_PLAY_NEXT = "com.mohan.litebeat.PLAY_NEXT"
+        const val ACTION_ADD_TO_QUEUE = "com.mohan.litebeat.ADD_TO_QUEUE"
+        const val ACTION_JUMP_QUEUE = "com.mohan.litebeat.JUMP_QUEUE"
+        const val ACTION_REMOVE_QUEUE_INDEX = "com.mohan.litebeat.REMOVE_QUEUE_INDEX"
+        const val ACTION_CLEAR_UPCOMING = "com.mohan.litebeat.CLEAR_UPCOMING"
         const val ACTION_TOGGLE_PLAY = "com.mohan.litebeat.TOGGLE_PLAY"
         const val ACTION_PLAY = "com.mohan.litebeat.PLAY"
         const val ACTION_PAUSE = "com.mohan.litebeat.PAUSE"
@@ -822,6 +953,7 @@ class MusicService : Service() {
 
         const val EXTRA_POSITION_MS = "position_ms"
         const val EXTRA_MINUTES = "minutes"
+        const val EXTRA_QUEUE_INDEX = "queue_index"
 
         fun playQueue(context: Context, songs: List<Song>, startIndex: Int, shuffle: Boolean? = null) {
             if (songs.isEmpty()) return
@@ -830,6 +962,43 @@ class MusicService : Service() {
             PlaybackState.pendingShuffle = shuffle
             val intent = Intent(context, MusicService::class.java).setAction(ACTION_PLAY_QUEUE)
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun playNext(context: Context, song: Song) {
+            PlaybackState.pendingQueueSong = song
+            val intent = Intent(context, MusicService::class.java).setAction(ACTION_PLAY_NEXT)
+            if (PlaybackState.snapshot.currentSong == null) {
+                ContextCompat.startForegroundService(context, intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun addToQueue(context: Context, song: Song) {
+            PlaybackState.pendingQueueSong = song
+            val intent = Intent(context, MusicService::class.java).setAction(ACTION_ADD_TO_QUEUE)
+            if (PlaybackState.snapshot.currentSong == null) {
+                ContextCompat.startForegroundService(context, intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun jumpToQueueIndex(context: Context, index: Int) {
+            val intent = Intent(context, MusicService::class.java)
+                .setAction(ACTION_JUMP_QUEUE)
+                .putExtra(EXTRA_QUEUE_INDEX, index)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun removeFromQueue(context: Context, index: Int) {
+            sendAction(context, ACTION_REMOVE_QUEUE_INDEX) {
+                putExtra(EXTRA_QUEUE_INDEX, index)
+            }
+        }
+
+        fun clearUpcoming(context: Context) {
+            sendAction(context, ACTION_CLEAR_UPCOMING)
         }
 
         fun sendAction(context: Context, action: String, block: (Intent.() -> Unit)? = null) {

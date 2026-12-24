@@ -45,6 +45,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SHOW_LYRICS, false)
         set(value) = sp.edit().putBoolean(KEY_SHOW_LYRICS, value).apply()
 
+    var lyricTransition: LyricTransition
+        get() = LyricTransition.from(sp.getInt(KEY_LYRIC_TRANSITION, LyricTransition.GLIDE.value))
+        set(value) = sp.edit().putInt(KEY_LYRIC_TRANSITION, value.value).apply()
+
     companion object {
         private const val PREFS_NAME = "litebeat_prefs"
         private const val KEY_THEME = "theme"
@@ -56,5 +60,6 @@ class Prefs(context: Context) {
         private const val KEY_LAST_SONG_ID = "last_song_id"
         private const val KEY_LAST_POSITION_MS = "last_position_ms"
         private const val KEY_SHOW_LYRICS = "show_lyrics"
+        private const val KEY_LYRIC_TRANSITION = "lyric_transition"
     }
 }

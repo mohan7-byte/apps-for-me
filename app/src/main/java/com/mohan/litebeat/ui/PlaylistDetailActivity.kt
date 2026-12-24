@@ -134,14 +134,24 @@ class PlaylistDetailActivity : AppCompatActivity(), PlaybackState.Listener {
         val isFav = app.db.isFavorite(song.id)
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 1, 0, "Play now")
-        popup.menu.add(0, 2, 1, if (isFav) "Remove from Favorites" else "Add to Favorites")
-        if (idx > 0) popup.menu.add(0, 3, 2, "Move up")
-        if (idx in 0 until songs.lastIndex) popup.menu.add(0, 4, 3, "Move down")
-        popup.menu.add(0, 5, 4, "Remove from playlist")
+        popup.menu.add(0, 6, 1, "Play next")
+        popup.menu.add(0, 7, 2, "Add to queue")
+        popup.menu.add(0, 2, 3, if (isFav) "Remove from Favorites" else "Add to Favorites")
+        if (idx > 0) popup.menu.add(0, 3, 4, "Move up")
+        if (idx in 0 until songs.lastIndex) popup.menu.add(0, 4, 5, "Move down")
+        popup.menu.add(0, 5, 6, "Remove from playlist")
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> if (idx >= 0) MusicService.playQueue(this, songs.toList(), idx)
+                6 -> {
+                    MusicService.playNext(this, song)
+                    Toast.makeText(this, "Playing next", Toast.LENGTH_SHORT).show()
+                }
+                7 -> {
+                    MusicService.addToQueue(this, song)
+                    Toast.makeText(this, "Added to queue", Toast.LENGTH_SHORT).show()
+                }
                 2 -> {
                     val newFav = app.db.toggleFavorite(song.id)
                     if (PlaybackState.snapshot.currentSong?.id == song.id) {

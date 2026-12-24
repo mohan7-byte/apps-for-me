@@ -222,6 +222,21 @@ class MainActivity : AppCompatActivity(), PlaybackState.Listener {
     }
 
     private fun setupMiniPlayer() {
+        b.miniPlayer.onSwipeDismiss = {
+            b.miniPlayer.visibility = View.GONE
+            miniArtSongId = -1L
+            app.prefs.lastSongId = -1L
+            app.prefs.lastPositionMs = 0
+            MusicService.sendAction(this, MusicService.ACTION_STOP)
+            PlaybackState.update(
+                PlaybackSnapshot(
+                    shuffleEnabled = app.prefs.shuffleEnabled,
+                    repeatMode = app.prefs.repeatMode,
+                    statsVersion = PlaybackState.currentStatsVersion(),
+                    queueVersion = PlaybackState.currentQueueVersion()
+                )
+            )
+        }
         b.miniPlayer.setOnClickListener {
             startActivity(Intent(this, PlayerActivity::class.java))
             @Suppress("DEPRECATION")
@@ -266,6 +281,9 @@ class MainActivity : AppCompatActivity(), PlaybackState.Listener {
             if (PlaybackState.snapshot.currentSong == null && app.prefs.lastSongId > 0L) {
                 val saved = songs.firstOrNull { it.id == app.prefs.lastSongId }
                 if (saved != null) {
+                    val savedIdx = songs.indexOfFirst { it.id == saved.id }.coerceAtLeast(0)
+                    PlaybackState.activeQueue = songs
+                    val qv = PlaybackState.bumpQueueVersion()
                     PlaybackState.update(
                         PlaybackState.snapshot.copy(
                             currentSong = saved,
@@ -273,7 +291,10 @@ class MainActivity : AppCompatActivity(), PlaybackState.Listener {
                             durationMs = saved.durationMs,
                             isFavorite = app.db.isFavorite(saved.id),
                             shuffleEnabled = app.prefs.shuffleEnabled,
-                            repeatMode = app.prefs.repeatMode
+                            repeatMode = app.prefs.repeatMode,
+                            queueIndex = savedIdx,
+                            queueSize = songs.size,
+                            queueVersion = qv
                         )
                     )
                 }
@@ -435,8 +456,10 @@ class MainActivity : AppCompatActivity(), PlaybackState.Listener {
         val isFav = app.db.isFavorite(song.id)
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 1, 0, "Play now")
-        popup.menu.add(0, 2, 1, if (isFav) "Remove from Favorites" else "Add to Favorites")
-        popup.menu.add(0, 3, 2, "Add to playlist")
+        popup.menu.add(0, 4, 1, "Play next")
+        popup.menu.add(0, 5, 2, "Add to queue")
+        popup.menu.add(0, 2, 3, if (isFav) "Remove from Favorites" else "Add to Favorites")
+        popup.menu.add(0, 3, 4, "Add to playlist")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
@@ -461,6 +484,14 @@ class MainActivity : AppCompatActivity(), PlaybackState.Listener {
                 }
                 3 -> Dialogs.showAddToPlaylist(this, song) {
                     if (currentTab == Tab.PLAYLISTS) renderCurrentTab()
+                }
+                4 -> {
+                    MusicService.playNext(this, song)
+                    Toast.makeText(this, "Playing next", Toast.LENGTH_SHORT).show()
+                }
+                5 -> {
+                    MusicService.addToQueue(this, song)
+                    Toast.makeText(this, "Added to queue", Toast.LENGTH_SHORT).show()
                 }
             }
             true

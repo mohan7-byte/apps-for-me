@@ -39,7 +39,8 @@
             android:name=".ui.PlayerActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:parentActivityName=".ui.MainActivity" />
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.LiteBeat.PitchBlack.Player" />
 
         <activity
             android:name=".ui.PlaylistDetailActivity"

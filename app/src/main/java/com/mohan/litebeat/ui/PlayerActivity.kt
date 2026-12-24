@@ -17,8 +17,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
+import androidx.recyclerview.widget.RecyclerView
 import com.mohan.litebeat.LiteBeatApp
 import com.mohan.litebeat.R
+import com.mohan.litebeat.data.LyricTransition
 import com.mohan.litebeat.data.LyricsData
 import com.mohan.litebeat.data.LyricsType
 import com.mohan.litebeat.data.RepeatMode
@@ -43,8 +45,11 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
     private var showingLyrics = false
     private var currentSongId: Long = -1L
     private var currentLyrics: LyricsData = LyricsData(LyricsType.NONE)
+    private var currentTransition: LyricTransition = LyricTransition.GLIDE
     private var userOffsetMs: Int = 0
     private var isUserSeeking = false
+    private var manualScrollPausedUntilMs: Long = 0L
+    private var dismissedViaDrag = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val artSizePx by lazy { (resources.displayMetrics.density * 320).toInt().coerceAtMost(720) }
@@ -63,7 +68,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
                 if (showingLyrics && currentLyrics.type == LyricsType.SYNCED) {
                     syncActiveLyricLine(elapsed)
                 }
-                handler.postDelayed(this, 180L)
+                handler.postDelayed(this, 160L)
             }
         }
     }
@@ -77,7 +82,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
             if (ok) {
                 Toast.makeText(this, "Lyrics imported!", Toast.LENGTH_SHORT).show()
                 loadLyricsFor(song)
-                if (!showingLyrics) setLyricsMode(true)
+                if (!showingLyrics) setLyricsMode(true, animate = true)
             } else {
                 Toast.makeText(this, "Could not read lyrics file", Toast.LENGTH_SHORT).show()
             }
@@ -86,18 +91,22 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         app = LiteBeatApp.instance
-        Dialogs.applyThemeAndSystemBars(this)
+        Dialogs.applyPlayerThemeAndSystemBars(this)
         super.onCreate(savedInstanceState)
 
         b = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(b.root)
 
+        currentTransition = app.prefs.lyricTransition
+
+        setupSwipeToDismiss()
         setupLyricsList()
         setupControls()
         setupArtSwipeGesture()
 
         showingLyrics = app.prefs.showLyricsOnOpen
-        setLyricsMode(showingLyrics)
+        setLyricsMode(showingLyrics, animate = false)
+        updateLyricStylePill()
     }
 
     override fun onStart() {
@@ -115,29 +124,71 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
     override fun finish() {
         super.finish()
         @Suppress("DEPRECATION")
-        overridePendingTransition(R.anim.stay_still, R.anim.slide_down_out)
+        if (dismissedViaDrag) {
+            overridePendingTransition(0, 0)
+        } else {
+            overridePendingTransition(R.anim.stay_still, R.anim.slide_down_out)
+        }
+    }
+
+    private fun setupSwipeToDismiss() {
+        b.swipeDismissRoot.onDragProgress = { progress ->
+            b.playerDimBackdrop.alpha = (1f - progress).coerceIn(0f, 1f)
+        }
+        b.swipeDismissRoot.onDismissed = {
+            dismissedViaDrag = true
+            finish()
+        }
+        b.swipeDismissRoot.scrollableViewProvider = {
+            if (!showingLyrics) null
+            else when (currentLyrics.type) {
+                LyricsType.SYNCED -> b.recyclerLyrics
+                LyricsType.STATIC -> b.scrollStaticLyrics
+                LyricsType.NONE -> null
+            }
+        }
+        b.swipeDismissRoot.excludedTouchViewProvider = { b.seekBar }
     }
 
     private fun setupLyricsList() {
         lyricsLayoutManager = LinearLayoutManager(this)
         lyricsAdapter = LyricsAdapter(this) { line ->
-            // Tap any lyric line to jump straight to that timestamp
+            // Tap any lyric line to jump straight to that timestamp & resume smooth auto-scroll
+            manualScrollPausedUntilMs = 0L
             MusicService.sendAction(this, MusicService.ACTION_SEEK_TO) {
                 putExtra(MusicService.EXTRA_POSITION_MS, line.timeMs)
             }
             anchorPosMs = line.timeMs
             anchorWallMs = System.currentTimeMillis()
+            syncActiveLyricLine(line.timeMs)
         }
+        lyricsAdapter.setTransitionStyle(currentTransition)
+
         b.recyclerLyrics.layoutManager = lyricsLayoutManager
         b.recyclerLyrics.adapter = lyricsAdapter
         b.recyclerLyrics.itemAnimator = null
+
+        // Pause auto-scroll for ~3s when the user manually scrolls through lyrics
+        b.recyclerLyrics.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    manualScrollPausedUntilMs = System.currentTimeMillis() + 3_000L
+                }
+            }
+        })
     }
 
     private fun setupControls() {
-        b.btnBack.setOnClickListener { finish() }
+        b.btnBack.setOnClickListener {
+            b.swipeDismissRoot.animateCloseProgrammatic()
+        }
 
         b.btnLyricsToggle.setOnClickListener {
-            setLyricsMode(!showingLyrics)
+            setLyricsMode(!showingLyrics, animate = true)
+        }
+
+        b.btnQueue.setOnClickListener {
+            Dialogs.showQueueSheet(this)
         }
 
         b.btnSleepTimer.setOnClickListener {
@@ -145,6 +196,14 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
         }
 
         b.btnPlayerMenu.setOnClickListener { anchor -> showPlayerMenu(anchor) }
+
+        b.btnLyricStyle.setOnClickListener {
+            currentTransition = currentTransition.next()
+            app.prefs.lyricTransition = currentTransition
+            lyricsAdapter.setTransitionStyle(currentTransition)
+            updateLyricStylePill()
+            Toast.makeText(this, "Lyrics style: ${currentTransition.label}", Toast.LENGTH_SHORT).show()
+        }
 
         b.btnImportLyrics.setOnClickListener { launchLyricsPicker() }
         b.btnImportLyricsEmpty.setOnClickListener { launchLyricsPicker() }
@@ -191,6 +250,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 isUserSeeking = false
+                manualScrollPausedUntilMs = 0L
                 val dur = PlaybackState.snapshot.durationMs
                 val target = (dur * (seekBar?.progress ?: 0)) / 1000L
                 anchorPosMs = target
@@ -229,7 +289,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
             }
 
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                setLyricsMode(true)
+                setLyricsMode(true, animate = true)
                 return true
             }
         })
@@ -239,12 +299,37 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
         }
     }
 
-    private fun setLyricsMode(showLyrics: Boolean) {
+    private fun setLyricsMode(showLyrics: Boolean, animate: Boolean) {
         showingLyrics = showLyrics
         app.prefs.showLyricsOnOpen = showLyrics
 
-        b.artContainer.visibility = if (showLyrics) View.GONE else View.VISIBLE
-        b.lyricsContainer.visibility = if (showLyrics) View.VISIBLE else View.GONE
+        val showView = if (showLyrics) b.lyricsContainer else b.artContainer
+        val hideView = if (showLyrics) b.artContainer else b.lyricsContainer
+
+        showView.animate().cancel()
+        hideView.animate().cancel()
+
+        if (!animate) {
+            showView.alpha = 1f
+            showView.visibility = View.VISIBLE
+            hideView.alpha = 1f
+            hideView.visibility = View.GONE
+        } else {
+            showView.alpha = 0f
+            showView.visibility = View.VISIBLE
+            showView.animate()
+                .alpha(1f)
+                .setDuration(220L)
+                .start()
+            hideView.animate()
+                .alpha(0f)
+                .setDuration(170L)
+                .withEndAction {
+                    hideView.visibility = View.GONE
+                    hideView.alpha = 1f
+                }
+                .start()
+        }
 
         val tintAttr = if (showLyrics) R.attr.lbPrimary else R.attr.lbTextSecondary
         ImageViewCompat.setImageTintList(
@@ -253,8 +338,13 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
         )
 
         if (showLyrics && currentLyrics.type == LyricsType.SYNCED) {
+            manualScrollPausedUntilMs = 0L
             syncActiveLyricLine(estimatePositionMs(PlaybackState.snapshot))
         }
+    }
+
+    private fun updateLyricStylePill() {
+        b.btnLyricStyle.text = currentTransition.label
     }
 
     private fun launchLyricsPicker() {
@@ -266,6 +356,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
         userOffsetMs = (userOffsetMs + deltaMs).coerceIn(-30_000, 30_000)
         app.db.setLyricOffsetMs(song.id, userOffsetMs)
         updateOffsetLabel()
+        manualScrollPausedUntilMs = 0L
         syncActiveLyricLine(estimatePositionMs(PlaybackState.snapshot))
     }
 
@@ -277,14 +368,16 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
     private fun showPlayerMenu(anchor: View) {
         val song = PlaybackState.snapshot.currentSong ?: return
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "Add to playlist")
-        popup.menu.add(0, 2, 1, "Import .lrc / .txt lyrics")
+        popup.menu.add(0, 5, 0, "View Up Next queue")
+        popup.menu.add(0, 1, 1, "Add to playlist")
+        popup.menu.add(0, 2, 2, "Import .lrc / .txt lyrics")
         if (app.lyricsRepo.hasCustomLyrics(song.id)) {
-            popup.menu.add(0, 3, 2, getString(R.string.action_reset_lyrics))
+            popup.menu.add(0, 3, 3, getString(R.string.action_reset_lyrics))
         }
-        popup.menu.add(0, 4, 3, "Switch theme")
+        popup.menu.add(0, 4, 4, "Switch theme")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                5 -> Dialogs.showQueueSheet(this)
                 1 -> Dialogs.showAddToPlaylist(this, song)
                 2 -> launchLyricsPicker()
                 3 -> {
@@ -300,7 +393,12 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
     }
 
     override fun onPlaybackChanged(snapshot: PlaybackSnapshot) {
-        val song = snapshot.currentSong ?: return
+        val song = snapshot.currentSong
+        if (song == null) {
+            dismissedViaDrag = true
+            finish()
+            return
+        }
 
         anchorPosMs = snapshot.positionMs
         anchorWallMs = System.currentTimeMillis()
@@ -308,6 +406,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
 
         if (currentSongId != song.id) {
             currentSongId = song.id
+            manualScrollPausedUntilMs = 0L
             b.tvSongTitle.text = song.title
             b.tvSongArtist.text = "${song.artist} · ${song.album}"
             app.artLoader.load(song, b.ivAlbumArt, artSizePx)
@@ -383,22 +482,25 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
             userOffsetMs = savedOffset
             updateOffsetLabel()
 
-            val showOffset = data.type == LyricsType.SYNCED
-            b.btnLyricsOffsetMinus.visibility = if (showOffset) View.VISIBLE else View.GONE
-            b.tvLyricsOffset.visibility = if (showOffset) View.VISIBLE else View.GONE
-            b.btnLyricsOffsetPlus.visibility = if (showOffset) View.VISIBLE else View.GONE
+            val showSyncedControls = data.type == LyricsType.SYNCED
+            b.btnLyricStyle.visibility = if (showSyncedControls) View.VISIBLE else View.GONE
+            b.btnLyricsOffsetMinus.visibility = if (showSyncedControls) View.VISIBLE else View.GONE
+            b.tvLyricsOffset.visibility = if (showSyncedControls) View.VISIBLE else View.GONE
+            b.btnLyricsOffsetPlus.visibility = if (showSyncedControls) View.VISIBLE else View.GONE
 
             when (data.type) {
                 LyricsType.SYNCED -> {
-                    b.tvLyricsBadge.text = if (data.isCustom) "CUSTOM · SYNCED" else getString(R.string.lyrics_synced_badge)
+                    b.tvLyricsBadge.text = if (data.isCustom) "CUSTOM" else "SYNCED"
                     b.recyclerLyrics.visibility = View.VISIBLE
                     b.scrollStaticLyrics.visibility = View.GONE
                     b.lyricsEmptyState.visibility = View.GONE
                     lyricsAdapter.submit(data.lines)
-                    syncActiveLyricLine(estimatePositionMs(PlaybackState.snapshot))
+                    b.recyclerLyrics.post {
+                        syncActiveLyricLine(estimatePositionMs(PlaybackState.snapshot))
+                    }
                 }
                 LyricsType.STATIC -> {
-                    b.tvLyricsBadge.text = if (data.isCustom) "CUSTOM · STATIC" else getString(R.string.lyrics_static_badge)
+                    b.tvLyricsBadge.text = if (data.isCustom) "CUSTOM" else "STATIC"
                     b.recyclerLyrics.visibility = View.GONE
                     b.scrollStaticLyrics.visibility = View.VISIBLE
                     b.lyricsEmptyState.visibility = View.GONE
@@ -420,11 +522,18 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
         val totalOffset = currentLyrics.baseOffsetMs + userOffsetMs
         val idx = LrcParser.findActiveLineIndex(lines, posMs, totalOffset)
         if (lyricsAdapter.setActiveIndex(idx) && idx in lines.indices) {
-            smoothCenterScroll(idx)
+            if (System.currentTimeMillis() >= manualScrollPausedUntilMs) {
+                smoothCenterScroll(idx)
+            }
         }
     }
 
     private fun smoothCenterScroll(position: Int) {
+        val msPerPx = when (currentTransition) {
+            LyricTransition.GLIDE -> 115f
+            LyricTransition.LIFT -> 100f
+            LyricTransition.FOCUS -> 140f
+        }
         val scroller = object : LinearSmoothScroller(this) {
             override fun calculateDtToFit(
                 viewStart: Int,
@@ -435,7 +544,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
             ): Int = (boxStart + (boxEnd - boxStart) / 2) - (viewStart + (viewEnd - viewStart) / 2)
 
             override fun calculateSpeedPerPixel(displayMetrics: DisplayMetrics): Float =
-                90f / displayMetrics.densityDpi
+                msPerPx / displayMetrics.densityDpi
         }
         scroller.targetPosition = position
         lyricsLayoutManager.startSmoothScroll(scroller)
@@ -458,7 +567,7 @@ class PlayerActivity : AppCompatActivity(), PlaybackState.Listener {
     private fun startTickerIfPlaying() {
         handler.removeCallbacks(lyricsTicker)
         if (PlaybackState.snapshot.isPlaying) {
-            handler.postDelayed(lyricsTicker, 180L)
+            handler.postDelayed(lyricsTicker, 160L)
         }
     }
 }

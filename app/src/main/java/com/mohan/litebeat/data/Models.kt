@@ -89,14 +89,35 @@ enum class SortOrder(val value: Int, val label: String) {
     }
 }
 
-enum class AppTheme(val value: Int, val styleRes: Int, val isLight: Boolean) {
-    LIGHT(0, R.style.Theme_LiteBeat_Light, true),
-    PITCH_BLACK(1, R.style.Theme_LiteBeat_PitchBlack, false),
-    MIDNIGHT_OCEAN(2, R.style.Theme_LiteBeat_MidnightOcean, false),
-    WARM_SUNSET(3, R.style.Theme_LiteBeat_WarmSunset, false);
+enum class AppTheme(
+    val value: Int,
+    val styleRes: Int,
+    val playerStyleRes: Int,
+    val isLight: Boolean
+) {
+    LIGHT(0, R.style.Theme_LiteBeat_Light, R.style.Theme_LiteBeat_Light_Player, true),
+    PITCH_BLACK(1, R.style.Theme_LiteBeat_PitchBlack, R.style.Theme_LiteBeat_PitchBlack_Player, false),
+    MIDNIGHT_OCEAN(2, R.style.Theme_LiteBeat_MidnightOcean, R.style.Theme_LiteBeat_MidnightOcean_Player, false),
+    WARM_SUNSET(3, R.style.Theme_LiteBeat_WarmSunset, R.style.Theme_LiteBeat_WarmSunset_Player, false);
 
     companion object {
         fun from(value: Int): AppTheme = entries.firstOrNull { it.value == value } ?: PITCH_BLACK
+    }
+}
+
+enum class LyricTransition(val value: Int, val label: String) {
+    GLIDE(0, "Glide"),
+    LIFT(1, "Lift"),
+    FOCUS(2, "Focus");
+
+    fun next(): LyricTransition = when (this) {
+        GLIDE -> LIFT
+        LIFT -> FOCUS
+        FOCUS -> GLIDE
+    }
+
+    companion object {
+        fun from(value: Int): LyricTransition = entries.firstOrNull { it.value == value } ?: GLIDE
     }
 }
 

@@ -310,8 +310,8 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Floating Mini Player -->
-    <LinearLayout
+    <!-- Floating Mini Player (swipe down to stop & close completely) -->
+    <com.mohan.litebeat.ui.views.SwipeDownMiniPlayerLayout
         android:id="@+id/miniPlayer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -412,7 +412,7 @@
             android:progress="0"
             android:progressBackgroundTint="?attr/lbDivider"
             android:progressTint="?attr/lbPrimary" />
-    </LinearLayout>
+    </com.mohan.litebeat.ui.views.SwipeDownMiniPlayerLayout>
 
     <View
         android:layout_width="match_parent"
