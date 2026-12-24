@@ -1,0 +1,51 @@
+name: Build LiteBeat APK
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Release & Debug APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;35.0.0
+            platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build optimized Release APK (R8 shrunk)
+        run: gradle assembleRelease --stacktrace --no-daemon
+
+      - name: Report APK size
+        run: |
+          ls -lh app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/app-release.apk LiteBeat-release.apk
+
+      - name: Upload LiteBeat Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteBeat-release-apk
+          path: LiteBeat-release.apk
+          retention-days: 30

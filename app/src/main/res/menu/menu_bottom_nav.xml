@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_songs"
+        android:icon="@drawable/ic_songs"
+        android:title="@string/nav_songs" />
+    <item
+        android:id="@+id/nav_top"
+        android:icon="@drawable/ic_trending"
+        android:title="@string/nav_top" />
+    <item
+        android:id="@+id/nav_favorites"
+        android:icon="@drawable/ic_heart_outline"
+        android:title="@string/nav_favorites" />
+    <item
+        android:id="@+id/nav_playlists"
+        android:icon="@drawable/ic_playlist"
+        android:title="@string/nav_playlists" />
+</menu>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.LiteBeat.Dark" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">?attr/lbPrimary</item>
+        <item name="colorSecondary">?attr/lbPrimary</item>
+        <item name="colorOnPrimary">?attr/lbOnPrimary</item>
+        <item name="android:windowBackground">?attr/lbBg</item>
+        <item name="android:statusBarColor">?attr/lbBg</item>
+        <item name="android:navigationBarColor">?attr/lbSurface</item>
+        <item name="android:colorBackground">?attr/lbBg</item>
+        <item name="colorSurface">?attr/lbSurface</item>
+        <item name="colorOnSurface">?attr/lbTextPrimary</item>
+        <item name="android:textColorPrimary">?attr/lbTextPrimary</item>
+        <item name="android:textColorSecondary">?attr/lbTextSecondary</item>
+        <item name="colorControlActivated">?attr/lbPrimary</item>
+        <item name="colorControlHighlight">?attr/lbPrimarySoft</item>
+        <item name="popupMenuStyle">@style/Widget.LiteBeat.PopupMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.LiteBeat.Dialog.Dark</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.LiteBeat.Dialog.Dark</item>
+        <item name="lbIsLightTheme">false</item>
+    </style>
+
+    <style name="Base.Theme.LiteBeat.Light" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">?attr/lbPrimary</item>
+        <item name="colorSecondary">?attr/lbPrimary</item>
+        <item name="colorOnPrimary">?attr/lbOnPrimary</item>
+        <item name="android:windowBackground">?attr/lbBg</item>
+        <item name="android:statusBarColor">?attr/lbBg</item>
+        <item name="android:navigationBarColor">?attr/lbSurface</item>
+        <item name="android:colorBackground">?attr/lbBg</item>
+        <item name="colorSurface">?attr/lbSurface</item>
+        <item name="colorOnSurface">?attr/lbTextPrimary</item>
+        <item name="android:textColorPrimary">?attr/lbTextPrimary</item>
+        <item name="android:textColorSecondary">?attr/lbTextSecondary</item>
+        <item name="colorControlActivated">?attr/lbPrimary</item>
+        <item name="colorControlHighlight">?attr/lbPrimarySoft</item>
+        <item name="popupMenuStyle">@style/Widget.LiteBeat.PopupMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.LiteBeat.Dialog.Light</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.LiteBeat.Dialog.Light</item>
+        <item name="lbIsLightTheme">true</item>
+    </style>
+
+    <!-- 1. Pure Light -->
+    <style name="Theme.LiteBeat.Light" parent="Base.Theme.LiteBeat.Light">
+        <item name="lbBg">@color/light_bg</item>
+        <item name="lbSurface">@color/light_surface</item>
+        <item name="lbSurfaceAlt">@color/light_surface_alt</item>
+        <item name="lbMiniPlayerBg">@color/light_mini_bg</item>
+        <item name="lbPrimary">@color/light_primary</item>
+        <item name="lbPrimarySoft">@color/light_primary_soft</item>
+        <item name="lbOnPrimary">@color/light_on_primary</item>
+        <item name="lbTextPrimary">@color/light_text_primary</item>
+        <item name="lbTextSecondary">@color/light_text_secondary</item>
+        <item name="lbTextTertiary">@color/light_text_tertiary</item>
+        <item name="lbDivider">@color/light_divider</item>
+        <item name="lbFavorite">@color/light_favorite</item>
+        <item name="lbLyricInactive">@color/light_lyric_inactive</item>
+    </style>
+
+    <!-- 2. Pitch Black (AMOLED) -->
+    <style name="Theme.LiteBeat.PitchBlack" parent="Base.Theme.LiteBeat.Dark">
+        <item name="lbBg">@color/amoled_bg</item>
+        <item name="lbSurface">@color/amoled_surface</item>
+        <item name="lbSurfaceAlt">@color/amoled_surface_alt</item>
+        <item name="lbMiniPlayerBg">@color/amoled_mini_bg</item>
+        <item name="lbPrimary">@color/amoled_primary</item>
+        <item name="lbPrimarySoft">@color/amoled_primary_soft</item>
+        <item name="lbOnPrimary">@color/amoled_on_primary</item>
+        <item name="lbTextPrimary">@color/amoled_text_primary</item>
+        <item name="lbTextSecondary">@color/amoled_text_secondary</item>
+        <item name="lbTextTertiary">@color/amoled_text_tertiary</item>
+        <item name="lbDivider">@color/amoled_divider</item>
+        <item name="lbFavorite">@color/amoled_favorite</item>
+        <item name="lbLyricInactive">@color/amoled_lyric_inactive</item>
+    </style>
+
+    <!-- 3. Midnight Ocean -->
+    <style name="Theme.LiteBeat.MidnightOcean" parent="Base.Theme.LiteBeat.Dark">
+        <item name="lbBg">@color/ocean_bg</item>
+        <item name="lbSurface">@color/ocean_surface</item>
+        <item name="lbSurfaceAlt">@color/ocean_surface_alt</item>
+        <item name="lbMiniPlayerBg">@color/ocean_mini_bg</item>
+        <item name="lbPrimary">@color/ocean_primary</item>
+        <item name="lbPrimarySoft">@color/ocean_primary_soft</item>
+        <item name="lbOnPrimary">@color/ocean_on_primary</item>
+        <item name="lbTextPrimary">@color/ocean_text_primary</item>
+        <item name="lbTextSecondary">@color/ocean_text_secondary</item>
+        <item name="lbTextTertiary">@color/ocean_text_tertiary</item>
+        <item name="lbDivider">@color/ocean_divider</item>
+        <item name="lbFavorite">@color/ocean_favorite</item>
+        <item name="lbLyricInactive">@color/ocean_lyric_inactive</item>
+    </style>
+
+    <!-- 4. Warm Sunset -->
+    <style name="Theme.LiteBeat.WarmSunset" parent="Base.Theme.LiteBeat.Dark">
+        <item name="lbBg">@color/sunset_bg</item>
+        <item name="lbSurface">@color/sunset_surface</item>
+        <item name="lbSurfaceAlt">@color/sunset_surface_alt</item>
+        <item name="lbMiniPlayerBg">@color/sunset_mini_bg</item>
+        <item name="lbPrimary">@color/sunset_primary</item>
+        <item name="lbPrimarySoft">@color/sunset_primary_soft</item>
+        <item name="lbOnPrimary">@color/sunset_on_primary</item>
+        <item name="lbTextPrimary">@color/sunset_text_primary</item>
+        <item name="lbTextSecondary">@color/sunset_text_secondary</item>
+        <item name="lbTextTertiary">@color/sunset_text_tertiary</item>
+        <item name="lbDivider">@color/sunset_divider</item>
+        <item name="lbFavorite">@color/sunset_favorite</item>
+        <item name="lbLyricInactive">@color/sunset_lyric_inactive</item>
+    </style>
+
+    <style name="Widget.LiteBeat.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
+        <item name="android:popupBackground">?attr/lbSurfaceAlt</item>
+    </style>
+
+    <style name="ThemeOverlay.LiteBeat.Dialog.Dark" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">?attr/lbSurface</item>
+        <item name="colorOnSurface">?attr/lbTextPrimary</item>
+        <item name="colorPrimary">?attr/lbPrimary</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.LiteBeat.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.LiteBeat.Dialog.Light" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">?attr/lbSurface</item>
+        <item name="colorOnSurface">?attr/lbTextPrimary</item>
+        <item name="colorPrimary">?attr/lbPrimary</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.LiteBeat.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.LiteBeat.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="ShapeAppearance.LiteBeat.ArtLarge" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="ShapeAppearance.LiteBeat.ArtSmall" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="lbBg" format="color" />
+    <attr name="lbSurface" format="color" />
+    <attr name="lbSurfaceAlt" format="color" />
+    <attr name="lbMiniPlayerBg" format="color" />
+    <attr name="lbPrimary" format="color" />
+    <attr name="lbPrimarySoft" format="color" />
+    <attr name="lbOnPrimary" format="color" />
+    <attr name="lbTextPrimary" format="color" />
+    <attr name="lbTextSecondary" format="color" />
+    <attr name="lbTextTertiary" format="color" />
+    <attr name="lbDivider" format="color" />
+    <attr name="lbFavorite" format="color" />
+    <attr name="lbLyricInactive" format="color" />
+    <attr name="lbIsLightTheme" format="boolean" />
+</resources>

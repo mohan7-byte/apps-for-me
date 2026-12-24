@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pure Light Theme -->
+    <color name="light_bg">#F7F8FC</color>
+    <color name="light_surface">#FFFFFF</color>
+    <color name="light_surface_alt">#EEF0F6</color>
+    <color name="light_mini_bg">#FFFFFF</color>
+    <color name="light_primary">#3B5BDB</color>
+    <color name="light_primary_soft">#1E3B5BDB</color>
+    <color name="light_on_primary">#FFFFFF</color>
+    <color name="light_text_primary">#111827</color>
+    <color name="light_text_secondary">#5B6476</color>
+    <color name="light_text_tertiary">#8C95A6</color>
+    <color name="light_divider">#E6E9F0</color>
+    <color name="light_favorite">#E11D48</color>
+    <color name="light_lyric_inactive">#9CA3AF</color>
+
+    <!-- Pitch Black (AMOLED) Theme -->
+    <color name="amoled_bg">#000000</color>
+    <color name="amoled_surface">#0F1014</color>
+    <color name="amoled_surface_alt">#181A20</color>
+    <color name="amoled_mini_bg">#12141A</color>
+    <color name="amoled_primary">#2DD4BF</color>
+    <color name="amoled_primary_soft">#262DD4BF</color>
+    <color name="amoled_on_primary">#042F2E</color>
+    <color name="amoled_text_primary">#F8FAFC</color>
+    <color name="amoled_text_secondary">#9CA3AF</color>
+    <color name="amoled_text_tertiary">#6B7280</color>
+    <color name="amoled_divider">#1F232B</color>
+    <color name="amoled_favorite">#FB7185</color>
+    <color name="amoled_lyric_inactive">#525866</color>
+
+    <!-- Midnight Ocean Theme -->
+    <color name="ocean_bg">#081321</color>
+    <color name="ocean_surface">#102138</color>
+    <color name="ocean_surface_alt">#18304F</color>
+    <color name="ocean_mini_bg">#132742</color>
+    <color name="ocean_primary">#38BDF8</color>
+    <color name="ocean_primary_soft">#2638BDF8</color>
+    <color name="ocean_on_primary">#062033</color>
+    <color name="ocean_text_primary">#E8F3FF</color>
+    <color name="ocean_text_secondary">#93B0CE</color>
+    <color name="ocean_text_tertiary">#617E9C</color>
+    <color name="ocean_divider">#1E3554</color>
+    <color name="ocean_favorite">#F472B6</color>
+    <color name="ocean_lyric_inactive">#516E8C</color>
+
+    <!-- Warm Sunset (Espresso / Sepia / Amber) Theme -->
+    <color name="sunset_bg">#1A120E</color>
+    <color name="sunset_surface">#261A14</color>
+    <color name="sunset_surface_alt">#35251D</color>
+    <color name="sunset_mini_bg">#2D1E17</color>
+    <color name="sunset_primary">#FB923C</color>
+    <color name="sunset_primary_soft">#28FB923C</color>
+    <color name="sunset_on_primary">#2A1205</color>
+    <color name="sunset_text_primary">#FDF2E9</color>
+    <color name="sunset_text_secondary">#C9A996</color>
+    <color name="sunset_text_tertiary">#8E7060</color>
+    <color name="sunset_divider">#3A2921</color>
+    <color name="sunset_favorite">#FB7185</color>
+    <color name="sunset_lyric_inactive">#7A5E50</color>
+
+    <!-- Launcher Icon Colors -->
+    <color name="ic_bg_start">#0C1729</color>
+    <color name="ic_accent">#2DD4BF</color>
+</resources>
