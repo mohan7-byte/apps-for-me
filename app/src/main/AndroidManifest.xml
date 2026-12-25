@@ -64,5 +64,15 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+
+        <!-- Headless remote library & playback bridge for GhostBridge (Redmi Host) -->
+        <receiver
+            android:name=".bridge.GhostBridgeReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.mohan.litebeat.action.BRIDGE_COMMAND" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

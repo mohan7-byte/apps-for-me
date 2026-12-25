@@ -14,8 +14,8 @@ android {
         // and seamless local .lrc lyrics access on low-RAM Android 10 devices.
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 29
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1-redmi"
         vectorDrawables.useSupportLibrary = true
     }
 

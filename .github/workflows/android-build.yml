@@ -2,9 +2,9 @@ name: Build LiteBeat APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "for-redmi" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "for-redmi" ]
   workflow_dispatch:
 
 jobs:
